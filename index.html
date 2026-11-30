@@ -783,7 +783,7 @@ grant usage, select on all sequences in schema public to anon;</code>
             <label class="f"><span>Course *</span><select id="bCourse" required></select></label>
             <label class="f"><span>Timing *</span><input type="text" id="bTiming" placeholder="e.g. Morning 7–9 AM" required /></label>
             <label class="f"><span>Start Date</span><input type="date" id="bDate" /></label>
-            <label class="f"><span>Seats</span><input type="text" id="bSeats" placeholder="e.g. 20 seats" /></label>
+            <label class="f"><span>Seats (sirf number)</span><input type="number" id="bSeats" min="1" step="1" inputmode="numeric" placeholder="e.g. 20" /></label>
             <label class="f"><span>Status</span>
               <select id="bStatus"><option>Admissions Open</option><option>Filling Fast</option><option>Starting Soon</option><option>Full</option></select>
             </label>
@@ -1016,7 +1016,7 @@ function renderBatches(){
     return '<div class="batch-card"><h3>' + esc(b.course) + '</h3><dl>' +
       '<dt>Timing</dt><dd>' + esc(b.timing || "") + '</dd>' +
       (b.start_date ? '<dt>Start Date</dt><dd>' + fmtDate(b.start_date) + '</dd>' : '') +
-      (b.seats ? '<dt>Seats</dt><dd>' + esc(b.seats) + '</dd>' : '') +
+      (b.seats ? '<dt>Seats</dt><dd>' + esc(b.seats) + ' seats</dd>' : '') +
       '<dt>Status</dt><dd><span class="status-pill' + (full ? " full" : "") + '">' + esc(b.status || "Admissions Open") + '</span></dd>' +
     '</dl></div>';
   }).join("");
@@ -1356,7 +1356,7 @@ function renderAdminBatches(){
   $("adminBatchEmpty").classList.toggle("hidden", state.batches.length > 0);
   $("adminBatchList").innerHTML = state.batches.map(function(b){
     return '<div class="item-row"><div><b>' + esc(b.course) + '</b> — ' + esc(b.timing || "") +
-      '<div class="meta">' + (b.start_date ? "Start: " + fmtDate(b.start_date) + " · " : "") + esc(b.seats || "") + (b.status ? " · " + esc(b.status) : "") + '</div></div>' +
+      '<div class="meta">' + (b.start_date ? "Start: " + fmtDate(b.start_date) + " · " : "") + (b.seats ? esc(b.seats) + " seats" : "") + (b.status ? " · " + esc(b.status) : "") + '</div></div>' +
       '<div class="acts">' + (b.id ? '<button type="button" class="btn btn-danger btn-sm" data-del-batch="' + b.id + '">Delete</button>' : '<span class="meta">sample</span>') + '</div></div>';
   }).join("");
   Array.prototype.forEach.call($("adminBatchList").querySelectorAll("[data-del-batch]"), function(b){
@@ -1372,9 +1372,10 @@ function renderAdminBatches(){
 $("batchForm").addEventListener("submit", function(ev){
   ev.preventDefault();
   if(!dbGuard()) return;
+  var seatsNum = parseInt($("bSeats").value, 10);
   var body = {
     course: $("bCourse").value, timing: $("bTiming").value.trim(),
-    start_date: $("bDate").value || null, seats: $("bSeats").value.trim() || null,
+    start_date: $("bDate").value || null, seats: isNaN(seatsNum) ? null : seatsNum,
     status: $("bStatus").value
   };
   if(!body.course || !body.timing){ toast("Course aur timing zaroori hai."); return; }
